@@ -1,0 +1,104 @@
+{
+  "zones": [
+    {
+      "kind": "first_floor",
+      "slug": "first-floor",
+      "name": "Первый этаж",
+      "sort_order": 10
+    },
+    {
+      "kind": "second_floor",
+      "slug": "second-floor",
+      "name": "Второй этаж",
+      "sort_order": 20
+    },
+    {
+      "kind": "balcony",
+      "slug": "balcony",
+      "name": "Балкон",
+      "sort_order": 30
+    }
+  ],
+  "galleries": [
+    {
+      "slug": "interior",
+      "name": "Интерьер ресторана",
+      "sort_order": 10
+    },
+    {
+      "slug": "first-floor",
+      "name": "Первый этаж",
+      "sort_order": 20
+    },
+    {
+      "slug": "second-floor",
+      "name": "Второй этаж",
+      "sort_order": 30
+    },
+    {
+      "slug": "balcony",
+      "name": "Балкон",
+      "sort_order": 40
+    },
+    {
+      "slug": "booths",
+      "name": "Кабинки",
+      "sort_order": 50
+    },
+    {
+      "slug": "banquet-hall",
+      "name": "Банкетный зал",
+      "sort_order": 60
+    },
+    {
+      "slug": "table-setting",
+      "name": "Сервировка",
+      "sort_order": 70
+    },
+    {
+      "slug": "table-layout",
+      "name": "Расстановка столов",
+      "sort_order": 80
+    },
+    {
+      "slug": "banquet-events",
+      "name": "Банкетные мероприятия",
+      "sort_order": 90
+    },
+    {
+      "slug": "sadaqa",
+      "name": "Садақа",
+      "sort_order": 100
+    },
+    {
+      "slug": "dishes",
+      "name": "Блюда",
+      "sort_order": 110
+    },
+    {
+      "slug": "dish-serving",
+      "name": "Подача блюд",
+      "sort_order": 120
+    }
+  ],
+  "settings": {
+    "restaurant_name": "CREDO",
+    "tagline": "Вкусно. Уютно. Для Вас!",
+    "phone": "+7 777 158 06 31",
+    "address": "Валиханова, 9",
+    "whatsapp_number": "+8700-597-60-64",
+    "instagram_url": null,
+    "social_links": [],
+    "map_url": null,
+    "contact_text": null,
+    "restaurant_open": true,
+    "delivery_enabled": true,
+    "pickup_enabled": true,
+    "hero_title": "Вкусно. Уютно. Для Вас!",
+    "hero_text": null,
+    "hero_image_url": null,
+    "about_text": null,
+    "logo_light_url": null,
+    "logo_dark_url": null
+  }
+}

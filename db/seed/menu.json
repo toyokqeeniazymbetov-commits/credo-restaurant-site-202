@@ -1,0 +1,653 @@
+{
+  "categories": [
+    {
+      "slug": "bread",
+      "name": "Хлеб и выпечка",
+      "sort_order": 10,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Нан себеті",
+          "price": 500,
+          "status": "published",
+          "seed_key": "bread:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Нан себеті (бауырсақ, қара нан, лепешка)",
+          "price": 1220,
+          "status": "published",
+          "seed_key": "bread:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Самса",
+          "price": 500,
+          "status": "published",
+          "seed_key": "bread:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Пирожки",
+          "price": 250,
+          "status": "published",
+          "seed_key": "bread:04",
+          "sort_order": 40
+        },
+        {
+          "name": "Беляши",
+          "price": 300,
+          "status": "published",
+          "seed_key": "bread:05",
+          "sort_order": 50
+        },
+        {
+          "name": "Чебуреки",
+          "price": 300,
+          "status": "published",
+          "seed_key": "bread:06",
+          "sort_order": 60
+        }
+      ]
+    },
+    {
+      "slug": "kebabs",
+      "name": "Кәуаптар",
+      "sort_order": 20,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Тауық еті",
+          "price": 2190,
+          "status": "published",
+          "seed_key": "kebabs:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Үйрек еті",
+          "price": 2390,
+          "status": "published",
+          "seed_key": "kebabs:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Қой еті кәуабы",
+          "price": 2500,
+          "status": "published",
+          "seed_key": "kebabs:03",
+          "sort_order": 30
+        }
+      ]
+    },
+    {
+      "slug": "combo-1-kebab",
+      "name": "Комбо №1 (кәуап)",
+      "sort_order": 30,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Комбо №1 (кәуап)",
+          "price": 14000,
+          "status": "published",
+          "composition": "Тауық еті — 2 шт.\nҮйрек еті — 3 шт.\nЧиккен — 10 шт.\nСалат\nЛаваш",
+          "seed_key": "combo-1-kebab:01",
+          "sort_order": 10
+        }
+      ]
+    },
+    {
+      "slug": "combo-2-kebab",
+      "name": "Комбо №2 (кәуап)",
+      "sort_order": 40,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Комбо №2 (кәуап)",
+          "price": 18000,
+          "status": "draft",
+          "composition": "Тауық еті — 3 шт.\nҮйрек еті — 3 шт.\nБалық — 5 шт.\nСиыр етінен люля — 5 шт.\nТауық етінен люля — 5 шт.\nСалат\nЛаваш",
+          "needs_review": true,
+          "review_note": "Проверить цену и состав по оригинальной афише перед публикацией",
+          "seed_key": "combo-2-kebab:01",
+          "sort_order": 10
+        }
+      ]
+    },
+    {
+      "slug": "hot-for-company",
+      "name": "Горячие блюда на компанию (5–10 человек)",
+      "sort_order": 50,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Бешбармак",
+          "price": 25000,
+          "status": "published",
+          "seed_key": "hot-for-company:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Комбо №1",
+          "price": 14000,
+          "status": "published",
+          "composition": "Манты — 12 шт.\nБурыш — 12 шт.\nТефтели — 12 шт.\nДеревенский картофель",
+          "seed_key": "hot-for-company:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Комбо №2",
+          "price": 16000,
+          "status": "published",
+          "composition": "Манты — 12 шт.\nСиыр еті\nТауық еті\nКүріш",
+          "seed_key": "hot-for-company:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Комбо №3",
+          "price": 9000,
+          "status": "published",
+          "composition": "Сиыр еті\nКүріш\nДеревенский картофель",
+          "seed_key": "hot-for-company:04",
+          "sort_order": 40
+        },
+        {
+          "name": "Комбо №4",
+          "price": 25000,
+          "status": "published",
+          "composition": "Қуырдақ және манты",
+          "seed_key": "hot-for-company:05",
+          "sort_order": 50
+        }
+      ]
+    },
+    {
+      "slug": "salads",
+      "name": "Салаты",
+      "sort_order": 60,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Цезарь с курицей",
+          "price": 2190,
+          "status": "published",
+          "seed_key": "salads:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Хрустящий баклажан",
+          "price": 2190,
+          "status": "published",
+          "seed_key": "salads:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Грек салаты",
+          "price": 1790,
+          "status": "published",
+          "seed_key": "salads:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Кредо пай",
+          "price": 1990,
+          "status": "published",
+          "seed_key": "salads:04",
+          "sort_order": 40
+        },
+        {
+          "name": "Нежный салат",
+          "price": 1590,
+          "status": "published",
+          "seed_key": "salads:05",
+          "sort_order": 50
+        },
+        {
+          "name": "Ачи-чук",
+          "price": 1090,
+          "status": "published",
+          "seed_key": "salads:06",
+          "sort_order": 60
+        },
+        {
+          "name": "Бавари (оливье)",
+          "price": 1090,
+          "status": "published",
+          "seed_key": "salads:07",
+          "sort_order": 70
+        },
+        {
+          "name": "Русская закуска",
+          "price": 1190,
+          "status": "published",
+          "seed_key": "salads:08",
+          "sort_order": 80
+        },
+        {
+          "name": "Мексика",
+          "price": 2390,
+          "status": "published",
+          "seed_key": "salads:09",
+          "sort_order": 90
+        }
+      ]
+    },
+    {
+      "slug": "pizza",
+      "name": "Пицца",
+      "sort_order": 70,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Маргарита",
+          "price": 2290,
+          "status": "published",
+          "seed_key": "pizza:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Пепперони",
+          "price": 2290,
+          "status": "published",
+          "seed_key": "pizza:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Сырная",
+          "price": 2290,
+          "status": "published",
+          "seed_key": "pizza:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Четыре сезона",
+          "price": 2890,
+          "status": "published",
+          "seed_key": "pizza:04",
+          "sort_order": 40
+        }
+      ]
+    },
+    {
+      "slug": "fastfood",
+      "name": "Фастфуд",
+      "sort_order": 80,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Донер",
+          "price": 1200,
+          "status": "published",
+          "seed_key": "fastfood:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Чикен 10 шт.",
+          "price": 2990,
+          "status": "published",
+          "seed_key": "fastfood:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Чикен 18 шт.",
+          "price": 4600,
+          "status": "published",
+          "seed_key": "fastfood:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Чикен 32 шт.",
+          "price": 8290,
+          "status": "published",
+          "seed_key": "fastfood:04",
+          "sort_order": 40
+        },
+        {
+          "name": "Фри",
+          "price": 800,
+          "status": "published",
+          "seed_key": "fastfood:05",
+          "sort_order": 50
+        },
+        {
+          "name": "Наггетсы",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "fastfood:06",
+          "sort_order": 60
+        }
+      ]
+    },
+    {
+      "slug": "sauces",
+      "name": "Соусы",
+      "sort_order": 90,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Кетчуп",
+          "price": null,
+          "status": "draft",
+          "needs_review": true,
+          "review_note": "Цена для уточнения",
+          "seed_key": "sauces:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Қызыл соус",
+          "price": null,
+          "status": "draft",
+          "needs_review": true,
+          "review_note": "Цена для уточнения",
+          "seed_key": "sauces:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Ақ соус",
+          "price": null,
+          "status": "draft",
+          "needs_review": true,
+          "review_note": "Цена для уточнения",
+          "seed_key": "sauces:03",
+          "sort_order": 30
+        }
+      ]
+    },
+    {
+      "slug": "hot-drinks",
+      "name": "Горячие напитки",
+      "sort_order": 100,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Қара шай",
+          "price": 180,
+          "status": "published",
+          "seed_key": "hot-drinks:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Сүтпен шай",
+          "price": 200,
+          "status": "published",
+          "seed_key": "hot-drinks:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Лимон қосылған шай",
+          "price": 200,
+          "status": "published",
+          "seed_key": "hot-drinks:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Кофе",
+          "price": 200,
+          "status": "published",
+          "seed_key": "hot-drinks:04",
+          "sort_order": 40
+        },
+        {
+          "name": "Қазақша шай 1 л",
+          "price": 1350,
+          "status": "published",
+          "seed_key": "hot-drinks:05",
+          "sort_order": 50
+        },
+        {
+          "name": "Қазақша шай 0,5 л",
+          "price": 750,
+          "status": "published",
+          "seed_key": "hot-drinks:06",
+          "sort_order": 60
+        },
+        {
+          "name": "Қара шай 1 л",
+          "price": 1110,
+          "status": "published",
+          "seed_key": "hot-drinks:07",
+          "sort_order": 70
+        },
+        {
+          "name": "Қара шай 0,5 л",
+          "price": 500,
+          "status": "published",
+          "seed_key": "hot-drinks:08",
+          "sort_order": 80
+        },
+        {
+          "name": "Ташкент шай",
+          "price": 1590,
+          "status": "published",
+          "seed_key": "hot-drinks:09",
+          "sort_order": 90
+        },
+        {
+          "name": "Жеміс-жидек шайы",
+          "price": 1190,
+          "status": "published",
+          "seed_key": "hot-drinks:10",
+          "sort_order": 100
+        }
+      ]
+    },
+    {
+      "slug": "desserts",
+      "name": "Десерты",
+      "sort_order": 110,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Торт",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "desserts:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Шоколад",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "desserts:02",
+          "sort_order": 20
+        }
+      ]
+    },
+    {
+      "slug": "cold-drinks",
+      "name": "Прохладительные напитки",
+      "sort_order": 120,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Табиғи шырын",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "cold-drinks:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Кола 1 л",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "cold-drinks:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Фанта",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "cold-drinks:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Спрайт 1 л",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "cold-drinks:04",
+          "sort_order": 40
+        },
+        {
+          "name": "Макси чай",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "cold-drinks:05",
+          "sort_order": 50
+        },
+        {
+          "name": "Газдалмаған су",
+          "price": 500,
+          "status": "published",
+          "seed_key": "cold-drinks:06",
+          "sort_order": 60
+        },
+        {
+          "name": "Газдалған су",
+          "price": 550,
+          "status": "published",
+          "seed_key": "cold-drinks:07",
+          "sort_order": 70
+        },
+        {
+          "name": "Құйма лимонад",
+          "price": 400,
+          "status": "published",
+          "seed_key": "cold-drinks:08",
+          "sort_order": 80
+        },
+        {
+          "name": "Құйма квас",
+          "price": 400,
+          "status": "published",
+          "seed_key": "cold-drinks:09",
+          "sort_order": 90
+        },
+        {
+          "name": "Құйма мохито",
+          "price": 400,
+          "status": "published",
+          "seed_key": "cold-drinks:10",
+          "sort_order": 100
+        },
+        {
+          "name": "Анар шырыны",
+          "price": 400,
+          "status": "draft",
+          "needs_review": true,
+          "review_note": "Проверить цену перед публикацией (в ТЗ: 400 ₸). Цену не менять без подтверждения владельца",
+          "seed_key": "cold-drinks:11",
+          "sort_order": 110
+        }
+      ]
+    },
+    {
+      "slug": "snacks",
+      "name": "Снеки",
+      "sort_order": 130,
+      "status": "published",
+      "dishes": [
+        {
+          "name": "Чипсы",
+          "price": 890,
+          "status": "published",
+          "seed_key": "snacks:01",
+          "sort_order": 10
+        },
+        {
+          "name": "Чипсы үлкен",
+          "price": 1200,
+          "status": "published",
+          "seed_key": "snacks:02",
+          "sort_order": 20
+        },
+        {
+          "name": "Курт",
+          "price": 250,
+          "status": "published",
+          "seed_key": "snacks:03",
+          "sort_order": 30
+        },
+        {
+          "name": "Кириешки кішкентай",
+          "price": 300,
+          "status": "published",
+          "seed_key": "snacks:04",
+          "sort_order": 40
+        },
+        {
+          "name": "Кириешки үлкен",
+          "price": 500,
+          "status": "published",
+          "seed_key": "snacks:05",
+          "sort_order": 50
+        },
+        {
+          "name": "Фисташки",
+          "price": 1100,
+          "status": "published",
+          "seed_key": "snacks:06",
+          "sort_order": 60
+        },
+        {
+          "name": "Чечил",
+          "price": 630,
+          "status": "published",
+          "seed_key": "snacks:07",
+          "sort_order": 70
+        },
+        {
+          "name": "Өрілген чечил",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "snacks:08",
+          "sort_order": 80
+        },
+        {
+          "name": "Үлкен чечил",
+          "price": 1000,
+          "status": "published",
+          "seed_key": "snacks:09",
+          "sort_order": 90
+        },
+        {
+          "name": "Шемішкі",
+          "price": 600,
+          "status": "published",
+          "seed_key": "snacks:10",
+          "sort_order": 100
+        },
+        {
+          "name": "Үлкен шемішкі",
+          "price": 700,
+          "status": "published",
+          "seed_key": "snacks:11",
+          "sort_order": 110
+        },
+        {
+          "name": "Гренки",
+          "price": 600,
+          "status": "published",
+          "seed_key": "snacks:12",
+          "sort_order": 120
+        },
+        {
+          "name": "Арахис",
+          "price": 500,
+          "status": "published",
+          "seed_key": "snacks:13",
+          "sort_order": 130
+        }
+      ]
+    }
+  ],
+  "uncategorized_dishes": [
+    {
+      "seed_key": "fish-set",
+      "name": "Рыбный сет",
+      "price": null,
+      "status": "draft",
+      "sort_order": 10,
+      "needs_review": true,
+      "review_note": "Состав, цена и фотография не заданы. Заполнить в админ-панели, выбрать категорию и опубликовать"
+    }
+  ]
+}
