@@ -82,7 +82,7 @@ export async function registerPhotoAction(input: { kind: PhotoKind; targetId: st
       return { ok: true as const, oldMedia };
     });
 
-    if ("error" in result) return reject(result.error);
+    if ("error" in result) return reject(result.error ?? "Не удалось сохранить фото.");
     await deleteMediaIfUnused([result.oldMedia]);
     await audit(user.id, replaceId || kind === "category" || kind === "site" ? "photo.replace" : "photo.add", kind, targetId);
     return { ok: true };
