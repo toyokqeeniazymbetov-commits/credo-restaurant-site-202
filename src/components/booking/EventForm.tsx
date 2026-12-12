@@ -16,7 +16,7 @@ export function EventForm({ packages, initialId }: { packages: EventPackage[]; i
   const t = today();
   const [ym, setYm] = useState({ y: Number(t.slice(0, 4)), m: Number(t.slice(5, 7)) });
   const [busy, setBusy] = useState<{ date: string; from: string; to: string }[]>([]);
-  const [date, setDate] = useState(""), [time, setTime] = useState("17:00"), [duration, setDuration] = useState(240), [guests, setGuests] = useState(20);
+  const [date, setDate] = useState(""), [time, setTime] = useState("17:00"), [duration, setDuration] = useState(240), [guests, setGuests] = useState<number | "">(20);
   const [eventType, setEventType] = useState(""), [name, setName] = useState(""), [phone, setPhone] = useState(""), [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null), [pending, setPending] = useState(false);
   const sending = useRef(false);
@@ -36,13 +36,14 @@ export function EventForm({ packages, initialId }: { packages: EventPackage[]; i
   const offset = (first + 6) % 7;
   const days = new Date(Date.UTC(ym.y, ym.m, 0)).getUTCDate();
   const dayRanges = busy.filter((b) => b.date === date);
-  const over = guests > pkg.max_guests;
+  const over = guests !== "" && guests > pkg.max_guests;
   const step = (d: number) => setYm((v) => { const n = v.m + d; return n < 1 ? { y: v.y - 1, m: 12 } : n > 12 ? { y: v.y + 1, m: 1 } : { y: v.y, m: n }; });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (sending.current) return;
     if (!date) { setError("Выберите дату в календаре."); return; }
+    if (guests === "" || guests < 1) { setError("Укажите количество гостей."); return; }
     if (over) { setError(`Максимум гостей: ${pkg!.max_guests}.`); return; }
     sending.current = true; setPending(true); setError(null);
     const r = await createEventBookingAction({ packageId: pkgId, date, time, durationMin: duration, guests, name, phone, comment, eventType, idempotencyKey: key, website: "" });
@@ -80,11 +81,11 @@ export function EventForm({ packages, initialId }: { packages: EventPackage[]; i
         <legend className="sr-only">Время и гости</legend>
         <div><label className="adm-label" htmlFor="e-time">Начало</label><input id="e-time" type="time" required value={time} onChange={(e) => setTime(e.target.value)} className="adm-input" /></div>
         <div><label className="adm-label" htmlFor="e-dur">Длительность</label><select id="e-dur" value={duration} onChange={(e) => setDuration(Number(e.target.value))} className="adm-input">{[120, 180, 240, 300, 360, 480].map((d) => <option key={d} value={d}>{d / 60} ч</option>)}</select></div>
-        <div><label className="adm-label" htmlFor="e-guests">Гостей (до {pkg.max_guests})</label><input id="e-guests" type="number" inputMode="numeric" min={1} max={pkg.max_guests} required value={guests} onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))} className="adm-input" />
+        <div><label className="adm-label" htmlFor="e-guests">Гостей (до {pkg.max_guests})</label><input id="e-guests" type="number" inputMode="numeric" min={1} max={pkg.max_guests} required value={guests} onChange={(e) => setGuests(e.target.value === "" ? "" : Number(e.target.value))} className="adm-input" />
           {over && <p className="adm-err">Не больше {pkg.max_guests} гостей.</p>}</div>
         <div><label className="adm-label" htmlFor="e-type">Тип мероприятия</label><input id="e-type" maxLength={80} value={eventType} onChange={(e) => setEventType(e.target.value)} className="adm-input" /></div>
       </fieldset>
-      <p className="text-lg font-bold">Предварительная сумма: <span className="text-gold">{formatTzs(pkg.price_per_person_tzs * (over ? 0 : guests))}</span> <span className="text-sm font-normal text-milk/55">({formatTzs(pkg.price_per_person_tzs)} × {guests})</span></p>
+      <p className="text-lg font-bold">Предварительная сумма: <span className="text-gold">{formatTzs(pkg.price_per_person_tzs * (over || guests === "" ? 0 : guests))}</span> <span className="text-sm font-normal text-milk/55">({formatTzs(pkg.price_per_person_tzs)} × {guests})</span></p>
 
       <div className="adm-card grid gap-3 p-5 sm:grid-cols-2">
         <div><label className="adm-label" htmlFor="e-name">Имя *</label><input id="e-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className="adm-input" /></div>
