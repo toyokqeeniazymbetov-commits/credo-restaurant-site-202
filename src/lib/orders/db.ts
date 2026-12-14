@@ -18,6 +18,16 @@ export async function loadDishRows(ids: string[]): Promise<DbDish[]> {
 export type CreateResult = { ok: true; id: string; duplicate: boolean } | { ok: false; error: string };
 
 export async function createOrder(input: OrderInput): Promise<CreateResult> {
+  const nowAlmaty = new Date().toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Almaty",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+
+  if (nowAlmaty < "10:00") {
+    return { ok: false, error: "Заказы через сайт принимаются с 10:00 до 00:00." };
+  }
   // Повторная отправка того же заказа возвращает уже сохранённый заказ
   const dup = await query<{ id: string }>("SELECT id FROM orders WHERE idempotency_key = $1", [input.idempotencyKey]);
   if (dup[0]) return { ok: true, id: dup[0].id, duplicate: true };

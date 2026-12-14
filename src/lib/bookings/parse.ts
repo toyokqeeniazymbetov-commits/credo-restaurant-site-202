@@ -22,6 +22,12 @@ function common(raw: Raw, defaultDuration: number, maxGuests: number): R<Common>
   const date = s(raw.date, 10), time = s(raw.time, 5);
   const range = toRange(date, time, duration);
   if (!range) return { ok: false, error: "Укажите дату, время начала и длительность." };
+  const [hours, minutes] = time.split(":").map(Number);
+  const startMinutes = hours * 60 + minutes;
+
+  if (startMinutes < 600 || startMinutes + duration > 1440) {
+    return { ok: false, error: "Бронирование доступно с 10:00 до 00:00. Выберите другое время или длительность." };
+  }  
   const comment = typeof raw.comment === "string" ? raw.comment.replace(/\r/g, "").trim() : "";
   if (comment.length > 500) return { ok: false, error: "Комментарий не длиннее 500 символов." };
   const key = raw.idempotencyKey;
