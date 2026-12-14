@@ -8,6 +8,24 @@ import { formatTzs } from "@/lib/format";
 
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Almaty" });
 const pad = (n: number) => String(n).padStart(2, "0");
+function hasPrepConflict(
+  busy: { date: string; from: string; to: string }[],
+  date: string,
+  time: string,
+  duration: number
+) {
+  const start = new Date(`${date}T${time}:00+05:00`).getTime();
+  const end = start + duration * 60000;
+
+  return busy.some((b) => {
+    const oldStart = new Date(`${b.date}T${b.from}:00+05:00`).getTime();
+    let oldEnd = new Date(`${b.date}T${b.to}:00+05:00`).getTime();
+
+    if (oldEnd <= oldStart) oldEnd += 86400000;
+
+    return oldStart < end + 7200000 && oldEnd > start - 7200000;
+  });
+}
 
 export function EventForm({ packages, initialId }: { packages: EventPackage[]; initialId?: string }) {
   const router = useRouter();
@@ -37,13 +55,15 @@ export function EventForm({ packages, initialId }: { packages: EventPackage[]; i
   const days = new Date(Date.UTC(ym.y, ym.m, 0)).getUTCDate();
   const dayRanges = busy.filter((b) => b.date === date);
   const over = guests !== "" && guests > pkg.max_guests;
-  const step = (d: number) => setYm((v) => { const n = v.m + d; return n < 1 ? { y: v.y - 1, m: 12 } : n > 12 ? { y: v.y + 1, m: 1 } : { y: v.y, m: n }; });
+const prepConflict = Boolean(date && time && hasPrepConflict(busy, date, time, duration));  
+const step = (d: number) => setYm((v) => { const n = v.m + d; return n < 1 ? { y: v.y - 1, m: 12 } : n > 12 ? { y: v.y + 1, m: 1 } : { y: v.y, m: n }; });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (sending.current) return;
     if (!date) { setError("Выберите дату в календаре."); return; }
-    if (guests === "" || guests < 1) { setError("Укажите количество гостей."); return; }
+if (prepConflict) { setError("Между банкетами необходимо оставить 2 часа на подготовку зала."); return; }    
+if (guests === "" || guests < 1) { setError("Укажите количество гостей."); return; }
     if (over) { setError(`Максимум гостей: ${pkg!.max_guests}.`); return; }
     sending.current = true; setPending(true); setError(null);
     const r = await createEventBookingAction({ packageId: pkgId, date, time, durationMin: duration, guests, name, phone, comment, eventType, idempotencyKey: key, website: "" });
@@ -92,7 +112,8 @@ export function EventForm({ packages, initialId }: { packages: EventPackage[]; i
         <div><label className="adm-label" htmlFor="e-phone">Телефон *</label><input id="e-phone" type="tel" inputMode="tel" required placeholder="+7 777 123 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} className="adm-input" /></div>
         <div className="sm:col-span-2"><label className="adm-label" htmlFor="e-comment">Комментарий</label><textarea id="e-comment" maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} className="adm-input" /></div>
         {error && <p role="alert" className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200 sm:col-span-2">{error}</p>}
-        <button type="submit" disabled={pending || over} className="btn btn-gold sm:col-span-2 disabled:opacity-50">{pending ? "Отправляем…" : `Забронировать ${pkg.kind === "banquet" ? "банкет" : "садақа"}`}</button>
+{prepConflict && <p className="adm-err sm:col-span-2">Между банкетами необходимо оставить 2 часа на подготовку зала.</p>}
+        <button type="submit" disabled={pending || over || prepConflict} className="btn btn-gold sm:col-span-2 disabled:opacity-50">{pending ? "Отправляем…" : `Забронировать ${pkg.kind === "banquet" ? "банкет" : "садақа"}`}</button>
         <p className="text-xs text-milk/50 sm:col-span-2">Заявка сохраняется как «ожидает подтверждения». Предоплата на сайте не принимается.</p>
       </div>
     </form>

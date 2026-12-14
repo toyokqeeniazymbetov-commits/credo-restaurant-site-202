@@ -93,6 +93,27 @@ export async function createEventBooking(i: EventBookingInput): Promise<CreateEv
       if (i.guests > p.max_guests) return { ok: false, error: `Максимальное количество гостей для этого предложения: ${p.max_guests}.` };
       const hall = (await c.query<{ is_available: boolean }>("SELECT is_available FROM event_halls WHERE id = $1", [p.hall_id])).rows[0];
       if (!hall?.is_available) return { ok: false, error: "Зал сейчас недоступен для бронирования." };
+      await c.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))",
+        [p.hall_id]
+      );
+
+      const nearby = await c.query<{ id: string }>(
+        `SELECT id FROM event_bookings
+         WHERE hall_id = $1
+           AND status IN ('pending','confirmed','blocked')
+           AND starts_at < ($3::timestamptz + interval '2 hours')
+           AND ends_at > ($2::timestamptz - interval '2 hours')
+         LIMIT 1`,
+        [p.hall_id, i.startsAt, i.endsAt]
+      );
+
+      if (nearby.rows.length) {
+        return {
+          ok: false,
+          error: "Между банкетами необходимо оставить 2 часа на подготовку зала."
+        };
+      }
       // Цена и сумма считаются на сервере: цена за человека × количество гостей
       const total = p.price_per_person_tzs * i.guests;
       const ins = await c.query<{ id: string }>(
