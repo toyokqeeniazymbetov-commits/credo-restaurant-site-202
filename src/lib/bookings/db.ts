@@ -12,7 +12,7 @@ const IMG = (table: string, fk: string, alias: string) => `COALESCE((SELECT json
 export async function getBookableZones(): Promise<PublicZone[]> {
   const zones = await query<Omit<PublicZone, "booths">>(
     `SELECT z.id, z.kind, z.slug, z.name, z.description, z.capacity, ${IMG("zone_images", "zone_id", "z")} AS images
-     FROM zones z WHERE z.is_available ORDER BY z.sort_order`);
+     FROM zones z WHERE z.is_available AND z.kind <> 'second_floor' ORDER BY z.sort_order`);
   const booths = await query<PublicBooth & { zone_id: string }>(
     `SELECT b.id, b.zone_id, b.name, b.number, b.capacity, b.entry_fee_tzs, b.description, b.is_available AS "isAvailable", ${IMG("booth_images", "booth_id", "b")} AS images
      FROM booths b WHERE b.is_active ORDER BY b.sort_order, b.name`);
