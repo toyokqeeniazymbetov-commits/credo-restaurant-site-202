@@ -4,6 +4,7 @@ import { Flash } from "@/components/admin/Flash";
 import { requirePermission } from "@/lib/auth/guard";
 import { almatyDate } from "@/lib/bookings/time";
 import { query } from "@/lib/db";
+import { setEventHallAvailabilityAction } from "@/lib/admin/venue-actions";
 
 export const dynamic = "force-dynamic";
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -23,6 +24,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
      WHERE status IN ('pending','confirmed','blocked') AND (starts_at AT TIME ZONE 'Asia/Almaty')::date >= $1::date AND (starts_at AT TIME ZONE 'Asia/Almaty')::date < ($1::date + interval '1 month')
      GROUP BY 1`, [from]);
   const [tc, ec, halls] = await Promise.all([counts("table_bookings"), counts("event_bookings"), query<{ id: string; label: string }>("SELECT id, name AS label FROM event_halls ORDER BY name")]);
+  const eventHall = (await query<{ id: string; name: string; is_available: boolean }>("SELECT h.id, h.name, h.is_available FROM event_halls h WHERE h.id = (SELECT hall_id FROM banquet_packages WHERE kind = 'banquet' AND hall_id IS NOT NULL ORDER BY sort_order LIMIT 1)") )[0] ?? null;
   const t = new Map(tc.map((r) => [r.d, r.n])), e = new Map(ec.map((r) => [r.d, r.n]));
 
   let dayTables: TableRow[] = [], dayEvents: EventRow[] = [];
@@ -74,8 +76,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <ul className="space-y-2">{dayEvents.map((x) => <EventCard key={x.id} e={x} back={back} />)}{dayTables.map((x) => <TableBookingCard key={x.id} b={x} back={back} />)}</ul></section>
       )}
 
-      <section className="mt-10"><h2 className="mb-3 text-lg font-bold">Закрыть зал для банкетов и садақа</h2>
-        <BlockForm kind="event" targets={halls} back={back} /></section>
+      <section className="mt-10"><h2 className="mb-3 text-lg font-bold">Доступность банкетного зала</h2>
+        {eventHall ? <form action={setEventHallAvailabilityAction} className="adm-card flex flex-wrap items-center justify-between gap-3 p-4">
+          <input type="hidden" name="id" value={eventHall.id} />
+          <input type="hidden" name="available" value={eventHall.is_available ? "false" : "true"} />
+          <div><p className="font-semibold">{eventHall.name}</p><p className="text-sm text-milk/60">Банкет и садақа управляются вместе.</p><p className="mt-1 text-sm">{eventHall.is_available ? "Приём заявок открыт" : "Приём заявок закрыт"}</p></div>
+          <button type="submit" className={eventHall.is_available ? "btn btn-ghost btn-sm" : "btn btn-gold btn-sm"}>{eventHall.is_available ? "Закрыть оба направления" : "Открыть оба направления"}</button>
+        </form> : <p className="text-sm text-milk/60">Общий зал не найден.</p>}
+        <div className="mt-5"><h3 className="mb-2 font-semibold">Закрыть отдельное время</h3><BlockForm kind="event" targets={halls} back={back} /></div>
+      </section>
     </div>
   );
 }

@@ -250,6 +250,18 @@ export async function saveHallAction(fd: FormData): Promise<void> {
   go(back, { m: "saved" });
 }
 
+export async function setEventHallAvailabilityAction(fd: FormData): Promise<void> {
+  const u = await venue();
+  const id = fd.get("id");
+  const value = fd.get("available");
+  if (!isUuid(id) || (value !== "true" && value !== "false")) go("/admin/calendar", { e: "Некорректные данные зала." });
+  const hall = (await query<{ id: string }>("SELECT id FROM event_halls WHERE id = $1 AND EXISTS (SELECT 1 FROM banquet_packages WHERE hall_id = $1 AND kind IN ('banquet','sadaqa'))", [id]))[0];
+  if (!hall) go("/admin/calendar", { e: "Общий зал не найден." });
+  await query("UPDATE event_halls SET is_available = $2 WHERE id = $1", [id, value === "true"]);
+  await audit(u.id, "hall.availability", "hall", id as string, { is_available: value === "true" });
+  go("/admin/calendar", { m: "saved" });
+}
+
 // ───────── Галереи ─────────
 export async function saveGalleryAction(fd: FormData): Promise<void> {
   const u = await content(); const id = String(fd.get("id") ?? "");

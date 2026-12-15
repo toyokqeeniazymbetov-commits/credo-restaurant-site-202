@@ -31,12 +31,12 @@ export async function PackageList({ kind, sp }: { kind: "banquet" | "sadaqa"; sp
       <p className="mt-2 text-xs text-milk/50">Предложения не удаляются: ненужное можно скрыть.</p>
 
       {halls.length > 0 && (
-        <section className="mt-8"><h2 className="mb-2 text-lg font-bold">Зал</h2><p className="mb-2 text-sm text-milk/60">Название зала можно изменить. Если банкет и садақа проводятся в одном зале, выберите один и тот же зал в каждом предложении.</p>
+        <section className="mt-8"><h2 className="mb-2 text-lg font-bold">Зал</h2><p className="mb-2 text-sm text-milk/60">Название зала можно изменить. Общая доступность банкета и садақа управляется в календаре занятости.</p>
           {halls.map((h) => (
             <form key={h.id} action={saveHallAction} className="adm-card mb-2 flex flex-wrap items-center gap-3 p-3">
               <input type="hidden" name="id" value={h.id} /><input type="hidden" name="back" value={back} />
               <input name="name" defaultValue={h.name} maxLength={80} aria-label="Название зала" className="adm-input !w-auto flex-1" />
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_available" defaultChecked={h.is_available} className="adm-check" />Принимает заявки</label>
+              <input type="hidden" name="is_available" value={h.is_available ? "on" : "off"} />
               <button type="submit" className="btn btn-ghost btn-sm">Сохранить</button>
             </form>))}
         </section>
