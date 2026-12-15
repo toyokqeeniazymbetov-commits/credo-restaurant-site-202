@@ -3,7 +3,7 @@ import type { EventBookingInput, TableBookingInput } from "./parse";
 import { fmtRangeRu } from "./time";
 
 export interface PhotoRef { url: string; caption: string | null }
-export interface PublicBooth { id: string; name: string; number: string | null; capacity: number; description: string | null; isAvailable: boolean; images: PhotoRef[] }
+export interface PublicBooth { id: string; name: string; number: string | null; capacity: number; entry_fee_tzs: number; description: string | null; isAvailable: boolean; images: PhotoRef[] }
 export interface PublicZone { id: string; kind: string; slug: string; name: string; description: string | null; capacity: number | null; images: PhotoRef[]; booths: PublicBooth[] }
 
 const IMG = (table: string, fk: string, alias: string) => `COALESCE((SELECT json_agg(json_build_object('url', m.url, 'caption', i.caption) ORDER BY i.sort_order, i.id)
@@ -14,7 +14,7 @@ export async function getBookableZones(): Promise<PublicZone[]> {
     `SELECT z.id, z.kind, z.slug, z.name, z.description, z.capacity, ${IMG("zone_images", "zone_id", "z")} AS images
      FROM zones z WHERE z.is_available ORDER BY z.sort_order`);
   const booths = await query<PublicBooth & { zone_id: string }>(
-    `SELECT b.id, b.zone_id, b.name, b.number, b.capacity, b.description, b.is_available AS "isAvailable", ${IMG("booth_images", "booth_id", "b")} AS images
+    `SELECT b.id, b.zone_id, b.name, b.number, b.capacity, b.entry_fee_tzs, b.description, b.is_available AS "isAvailable", ${IMG("booth_images", "booth_id", "b")} AS images
      FROM booths b WHERE b.is_active ORDER BY b.sort_order, b.name`);
   return zones.map((z) => ({ ...z, booths: booths.filter((b) => b.zone_id === z.id) }));
 }

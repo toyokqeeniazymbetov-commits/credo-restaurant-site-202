@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ConfirmButton } from "@/app/admin/(panel)/users/ConfirmButton";
 import { deleteBoothAction, saveBoothAction } from "@/lib/admin/venue-actions";
 
-export interface BoothValues { id?: string; zone_id: string; name: string; number: string; capacity: string; description: string; sort_order: string; is_available: boolean; is_active: boolean }
+export interface BoothValues { id?: string; zone_id: string; name: string; number: string; capacity: string; description: string; sort_order: string; entry_fee_tzs: string; is_available: boolean; is_active: boolean }
 
 export function BoothForm({ v, zones, back }: { v: BoothValues; zones: { id: string; name: string }[]; back: string }) {
   return (
@@ -13,6 +13,7 @@ export function BoothForm({ v, zones, back }: { v: BoothValues; zones: { id: str
         <div><label className="adm-label" htmlFor="b-name">Название *</label><input id="b-name" name="name" required maxLength={80} defaultValue={v.name} className="adm-input" /></div>
         <div><label className="adm-label" htmlFor="b-num">Номер</label><input id="b-num" name="number" maxLength={20} defaultValue={v.number} className="adm-input" /></div>
         <div><label className="adm-label" htmlFor="b-cap">Вместимость *</label><input id="b-cap" name="capacity" required inputMode="numeric" defaultValue={v.capacity} className="adm-input" /></div>
+        <div><label className="adm-label" htmlFor="b-fee">Цена входа, ₸</label><input id="b-fee" name="entry_fee_tzs" required inputMode="numeric" defaultValue={v.entry_fee_tzs} className="adm-input" /></div>
         <div><label className="adm-label" htmlFor="b-sort">Порядок</label><input id="b-sort" name="sort_order" inputMode="numeric" defaultValue={v.sort_order} className="adm-input" /></div>
         <div className="sm:col-span-2"><label className="adm-label" htmlFor="b-desc">Описание</label><textarea id="b-desc" name="description" maxLength={1000} defaultValue={v.description} className="adm-input" /></div>
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" name="is_available" defaultChecked={v.is_available} className="adm-check" />Доступна для бронирования</label>

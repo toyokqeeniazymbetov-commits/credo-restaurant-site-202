@@ -37,8 +37,8 @@ export async function saveBoothAction(fd: FormData): Promise<void> {
   const v = ok(id ? back : `${back}?zone=${zoneId}`, parseBooth(formToRecord(fd)));
   try {
     let bid = id;
-    if (id) await query("UPDATE booths SET name=$2, number=$3, capacity=$4, description=$5, sort_order=$6, is_available=$7, is_active=$8, zone_id=$9 WHERE id=$1", [id, v.name, v.number, v.capacity, v.description, v.sort_order, v.is_available, v.is_active, zoneId]);
-    else bid = (await query<{ id: string }>("INSERT INTO booths (zone_id, name, number, capacity, description, sort_order, is_available, is_active) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id", [zoneId, v.name, v.number, v.capacity, v.description, v.sort_order, v.is_available, v.is_active]))[0].id;
+    if (id) await query("UPDATE booths SET name=$2, number=$3, capacity=$4, description=$5, sort_order=$6, is_available=$7, is_active=$8, zone_id=$9, entry_fee_tzs=$10 WHERE id=$1", [id, v.name, v.number, v.capacity, v.description, v.sort_order, v.is_available, v.is_active, zoneId, v.entry_fee_tzs]);
+    else bid = (await query<{ id: string }>("INSERT INTO booths (zone_id, name, number, capacity, description, sort_order, is_available, is_active, entry_fee_tzs) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id", [zoneId, v.name, v.number, v.capacity, v.description, v.sort_order, v.is_available, v.is_active, v.entry_fee_tzs]))[0].id;
     await audit(u.id, id ? "booth.update" : "booth.create", "booth", bid, { name: v.name });
     go(`/admin/booths/${bid}`, { m: id ? "saved" : "created" });
   } catch (e) {

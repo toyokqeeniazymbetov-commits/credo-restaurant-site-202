@@ -12,6 +12,6 @@ export default async function NewBoothPage({ searchParams }: { searchParams: Pro
   const z = zones.find((x) => x.slug === sp.zone) ?? zones[0];
   return (
     <div className="max-w-2xl"><h1 className="h2 mb-6">Новая кабинка</h1><Flash e={sp.e} />
-      <BoothForm zones={zones} back={`/admin/${z?.slug ?? "first-floor"}`} v={{ zone_id: z?.id ?? "", name: "", number: "", capacity: "", description: "", sort_order: "0", is_available: true, is_active: true }} /></div>
+      <BoothForm zones={zones} back={`/admin/${z?.slug ?? "first-floor"}`} v={{ zone_id: z?.id ?? "", name: "", number: "", capacity: "", description: "", sort_order: "0", entry_fee_tzs: "10000", is_available: true, is_active: true }} /></div>
   );
 }

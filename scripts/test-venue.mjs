@@ -108,7 +108,10 @@ await test("настройки: WhatsApp, контакты, часы, исклю
   assert.ok(!S.parseGeneral({ restaurant_name: "" }).ok); assert.ok(S.parseHero({ hero_title: "Заголовок" }).ok);
 });
 await test("кабинки, зоны, закрытие времени, предложения, галереи: проверка форм", () => {
-  assert.ok(V.parseBooth({ name: "К1", capacity: "8", is_active: "on" }).ok); assert.ok(!V.parseBooth({ name: "К1", capacity: "0" }).ok); assert.ok(!V.parseBooth({ name: "", capacity: "4" }).ok);
+  assert.ok(V.parseBooth({ name: "К1", capacity: "8", is_active: "on" }).ok);
+  assert.equal(V.parseBooth({ name: "К1", capacity: "8" }).value.entry_fee_tzs, 10000);
+  assert.equal(V.parseBooth({ name: "К1", capacity: "8", entry_fee_tzs: "12000" }).value.entry_fee_tzs, 12000);
+  assert.ok(!V.parseBooth({ name: "К1", capacity: "8", entry_fee_tzs: "-1" }).ok); assert.ok(!V.parseBooth({ name: "К1", capacity: "0" }).ok); assert.ok(!V.parseBooth({ name: "", capacity: "4" }).ok);
   assert.ok(V.parseZone({ capacity: "30" }).ok); assert.ok(!V.parseZone({ capacity: "-5" }).ok);
   assert.ok(V.parseBlock({ target: Z, date: "2030-05-10", time: "10:00", durationMin: "1440" }).ok, "закрытие на сутки"); assert.ok(V.parseBlock({ target: Z, date: "2030-05-10", time: "10:00", durationMin: "720" }).ok); assert.ok(V.parseBlock({ boothId: Z, date: "2030-05-10", time: "10:00", durationMin: "60" }).ok);
   assert.ok(!V.parseBlock({ date: "2030-05-10", time: "10:00", durationMin: "60" }).ok);

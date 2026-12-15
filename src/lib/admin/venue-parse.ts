@@ -19,13 +19,14 @@ export function parseZone(raw: Raw): VParsed<{ description: string | null; capac
   return { ok: true, value: { description: d || null, capacity: cap, is_available: chk(raw.is_available) } };
 }
 
-export function parseBooth(raw: Raw): VParsed<{ name: string; number: string | null; capacity: number; description: string | null; sort_order: number; is_available: boolean; is_active: boolean }> {
-  const name = t(raw.name, 80), number = t(raw.number, 20), d = t(raw.description, 1000), cap = int(raw.capacity, 1, 500), sort = int(raw.sort_order, -100000, 100000);
+export function parseBooth(raw: Raw): VParsed<{ name: string; number: string | null; capacity: number; description: string | null; sort_order: number; entry_fee_tzs: number; is_available: boolean; is_active: boolean }> {
+  const name = t(raw.name, 80), number = t(raw.number, 20), d = t(raw.description, 1000), cap = int(raw.capacity, 1, 500), sort = int(raw.sort_order, -100000, 100000), fee = int(raw.entry_fee_tzs || "10000", 0, 10000000);
   if (!name) return { ok: false, error: "Укажите название кабинки." };
   if (name.length > 80 || number.length > 20 || d.length > 1000) return { ok: false, error: "Одно из полей слишком длинное." };
   if (cap === null || cap === "bad") return { ok: false, error: "Вместимость: целое число от 1 до 500." };
   if (sort === "bad") return { ok: false, error: "Порядок — целое число." };
-  return { ok: true, value: { name, number: number || null, capacity: cap, description: d || null, sort_order: sort ?? 0, is_available: chk(raw.is_available), is_active: chk(raw.is_active) } };
+  if (fee === null || fee === "bad") return { ok: false, error: "Цена входа: целое число от 0 до 10 000 000 ₸." };
+  return { ok: true, value: { name, number: number || null, capacity: cap, description: d || null, sort_order: sort ?? 0, entry_fee_tzs: fee, is_available: chk(raw.is_available), is_active: chk(raw.is_active) } };
 }
 
 export function parseBlock(raw: Raw): VParsed<{ target: string; boothId: string | null; startsAt: string; endsAt: string; note: string | null }> {
