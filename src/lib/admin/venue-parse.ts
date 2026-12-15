@@ -12,11 +12,15 @@ const int = (v: string | undefined, min: number, max: number): number | null | "
 };
 const STATUS = ["draft", "published", "hidden"];
 
-export function parseZone(raw: Raw): VParsed<{ description: string | null; capacity: number | null; is_available: boolean }> {
+export function parseZone(raw: Raw): VParsed<{ description: string | null; capacity: number | null; is_available: boolean; table_count?: number; guests_per_table?: number }> {
   const d = t(raw.description, 1000), cap = int(raw.capacity, 1, 5000);
+  const count = raw.table_count === undefined ? undefined : int(raw.table_count, 1, 100);
+  const perTable = raw.guests_per_table === undefined ? undefined : int(raw.guests_per_table, 1, 100);
   if (d.length > 1000) return { ok: false, error: "Описание не длиннее 1000 символов." };
   if (cap === "bad") return { ok: false, error: "Вместимость: целое число от 1 до 5000." };
-  return { ok: true, value: { description: d || null, capacity: cap, is_available: chk(raw.is_available) } };
+  if (count === "bad" || count === null) return { ok: false, error: "Количество столов: целое число от 1 до 100." };
+  if (perTable === "bad" || perTable === null) return { ok: false, error: "Вместимость стола: целое число от 1 до 100." };
+  return { ok: true, value: { description: d || null, capacity: cap, is_available: chk(raw.is_available), ...(count === undefined ? {} : { table_count: count }), ...(perTable === undefined ? {} : { guests_per_table: perTable }) } };
 }
 
 export function parseBooth(raw: Raw): VParsed<{ name: string; number: string | null; capacity: number; description: string | null; sort_order: number; entry_fee_tzs: number; is_available: boolean; is_active: boolean }> {

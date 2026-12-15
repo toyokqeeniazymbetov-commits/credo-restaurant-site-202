@@ -35,14 +35,19 @@ function common(raw: Raw, defaultDuration: number, maxGuests: number): R<Common>
   return { ok: true, value: { date, time, durationMin: duration, guests, name, phone, comment: comment || null, idempotencyKey: key.toLowerCase(), ...range } };
 }
 
-export interface TableBookingInput extends Common { zoneId: string; boothId: string | null }
+export interface TableBookingInput extends Common { zoneId: string; boothId: string | null; hallTableIds: string[] }
 export function parseTableBooking(raw: Raw): R<TableBookingInput> {
   const c = common(raw, 120, 200);
   if (!c.ok) return c;
   const zoneId = s(raw.zoneId, 40), boothId = s(raw.boothId, 40);
   if (!UUID.test(zoneId)) return { ok: false, error: "Выберите этаж или зону." };
   if (boothId && !UUID.test(boothId)) return { ok: false, error: "Некорректная кабинка." };
-  return { ok: true, value: { ...c.value, zoneId, boothId: boothId || null } };
+  const rawIds = raw.hallTableIds;
+  if (rawIds !== undefined && !Array.isArray(rawIds)) return { ok: false, error: "Некорректный список столов." };
+  const hallTableIds = (rawIds ?? []) as unknown[];
+  if (hallTableIds.length > 100 || hallTableIds.some((id) => typeof id !== "string" || !UUID.test(id)) || new Set(hallTableIds).size !== hallTableIds.length) return { ok: false, error: "Проверьте выбранные столы." };
+  if (hallTableIds.length && boothId) return { ok: false, error: "Выберите столы или кабинку." };
+  return { ok: true, value: { ...c.value, zoneId, boothId: boothId || null, hallTableIds: hallTableIds as string[] } };
 }
 
 export interface EventBookingInput extends Common { packageId: string; eventType: string | null }

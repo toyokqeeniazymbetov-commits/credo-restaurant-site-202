@@ -4,7 +4,8 @@ import { fmtRangeRu } from "./time";
 
 export interface PhotoRef { url: string; caption: string | null }
 export interface PublicBooth { id: string; name: string; number: string | null; capacity: number; entry_fee_tzs: number; description: string | null; isAvailable: boolean; images: PhotoRef[] }
-export interface PublicZone { id: string; kind: string; slug: string; name: string; description: string | null; capacity: number | null; images: PhotoRef[]; booths: PublicBooth[] }
+export interface PublicHallTable { id: string; table_number: number; is_available: boolean }
+export interface PublicZone { id: string; kind: string; slug: string; name: string; description: string | null; capacity: number | null; images: PhotoRef[]; booths: PublicBooth[]; hall: { tableCount: number; guestsPerTable: number; tables: PublicHallTable[] } | null }
 
 const IMG = (table: string, fk: string, alias: string) => `COALESCE((SELECT json_agg(json_build_object('url', m.url, 'caption', i.caption) ORDER BY i.sort_order, i.id)
   FROM ${table} i JOIN media m ON m.id = i.media_id WHERE i.${fk} = ${alias}.id), '[]'::json)`;
@@ -16,7 +17,22 @@ export async function getBookableZones(): Promise<PublicZone[]> {
   const booths = await query<PublicBooth & { zone_id: string }>(
     `SELECT b.id, b.zone_id, b.name, b.number, b.capacity, b.entry_fee_tzs, b.description, b.is_available AS "isAvailable", ${IMG("booth_images", "booth_id", "b")} AS images
      FROM booths b WHERE b.is_active ORDER BY b.sort_order, b.name`);
-  return zones.map((z) => ({ ...z, booths: booths.filter((b) => b.zone_id === z.id) }));
+  const settings = await query<{ zone_id: string; table_count: number; guests_per_table: number }>(
+    "SELECT zone_id, table_count, guests_per_table FROM hall_settings");
+  const tables = await query<PublicHallTable & { zone_id: string }>(
+    "SELECT id, zone_id, table_number, is_available FROM hall_tables WHERE is_active ORDER BY table_number");
+  return zones.map((z) => {
+    const setting = settings.find((x) => x.zone_id === z.id);
+    return {
+      ...z,
+      booths: booths.filter((b) => b.zone_id === z.id),
+      hall: setting ? {
+        tableCount: setting.table_count,
+        guestsPerTable: setting.guests_per_table,
+        tables: tables.filter((t) => t.zone_id === z.id),
+      } : null,
+    };
+  });
 }
 
 /** Занятые ресурсы (id кабинок или зоны) на выбранное время. */
@@ -28,6 +44,35 @@ export async function busyResources(zoneId: string, startsAt: string, endsAt: st
   return rows.map((r) => r.rid);
 }
 
+/** Занятые столы общего зала на выбранное время. */
+export async function busyHallTables(zoneId: string, startsAt: string, endsAt: string): Promise<string[]> {
+  const rows = await query<{ id: string }>(
+    `SELECT ht.id
+     FROM hall_tables ht
+     WHERE ht.zone_id = $1 AND ht.is_active
+       AND (
+         EXISTS (
+           SELECT 1
+           FROM table_booking_hall_tables a
+           JOIN table_bookings b ON b.id = a.booking_id
+           WHERE a.hall_table_id = ht.id
+             AND b.status IN ('pending','confirmed','blocked')
+             AND tstzrange(b.starts_at,b.ends_at,'[)') && tstzrange($2::timestamptz,$3::timestamptz,'[)')
+         )
+         OR EXISTS (
+           SELECT 1 FROM table_bookings b
+           WHERE b.zone_id = ht.zone_id AND b.booth_id IS NULL
+             AND b.hall_table_count IS NULL
+             AND b.status IN ('pending','confirmed','blocked')
+             AND tstzrange(b.starts_at,b.ends_at,'[)') && tstzrange($2::timestamptz,$3::timestamptz,'[)')
+         )
+       )
+     ORDER BY ht.id`,
+    [zoneId, startsAt, endsAt]
+  );
+  return rows.map((r) => r.id);
+}
+
 export type CreateTable = { ok: true; id: string; duplicate: boolean } | { ok: false; error: string };
 
 export async function createTableBooking(i: TableBookingInput): Promise<CreateTable> {
@@ -35,11 +80,84 @@ export async function createTableBooking(i: TableBookingInput): Promise<CreateTa
   if (dup[0]) return { ok: true, id: dup[0].id, duplicate: true };
   const [open] = await query<{ value: unknown }>("SELECT value FROM site_settings WHERE key = 'restaurant_open'");
   if (open?.value === false) return { ok: false, error: "Ресторан временно закрыт, бронирование сейчас недоступно." };
+
   try {
     return await withTransaction<CreateTable>(async (c) => {
-      const z = (await c.query<{ id: string; capacity: number | null; is_available: boolean }>("SELECT id, capacity, is_available FROM zones WHERE id = $1", [i.zoneId])).rows[0];
+      const z = (await c.query<{ id: string; capacity: number | null; is_available: boolean }>(
+        "SELECT id, capacity, is_available FROM zones WHERE id = $1", [i.zoneId]
+      )).rows[0];
       if (!z || !z.is_available) return { ok: false, error: "Эта зона сейчас недоступна для бронирования." };
-      const booths = (await c.query<{ id: string; capacity: number; is_available: boolean }>("SELECT id, capacity, is_available FROM booths WHERE zone_id = $1 AND is_active", [i.zoneId])).rows;
+
+      if (i.hallTableIds.length) {
+        await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))", [i.zoneId]);
+
+        const setting = (await c.query<{ table_count: number; guests_per_table: number }>(
+          "SELECT table_count, guests_per_table FROM hall_settings WHERE zone_id = $1", [i.zoneId]
+        )).rows[0];
+        if (!setting) return { ok: false, error: "Общий зал пока не настроен для бронирования." };
+
+        const minimum = Math.ceil(i.guests / setting.guests_per_table);
+        if (i.hallTableIds.length < minimum) {
+          return { ok: false, error: `Для ${i.guests} гостей необходимо выбрать минимум ${minimum} стол(а).` };
+        }
+        if (i.hallTableIds.length > setting.table_count) {
+          return { ok: false, error: "Выбрано слишком много столов." };
+        }
+
+        const selected = (await c.query<{ id: string }>(
+          "SELECT id FROM hall_tables WHERE zone_id = $1 AND id = ANY($2::uuid[]) AND is_active AND is_available",
+          [i.zoneId, i.hallTableIds]
+        )).rows;
+        if (selected.length !== i.hallTableIds.length) {
+          return { ok: false, error: "Один из выбранных столов уже недоступен. Обновите доступность." };
+        }
+
+        const zoneBlock = await c.query(
+          `SELECT id FROM table_bookings
+           WHERE zone_id = $1 AND booth_id IS NULL AND hall_table_count IS NULL
+             AND status IN ('pending','confirmed','blocked')
+             AND tstzrange(starts_at,ends_at,'[)') && tstzrange($2::timestamptz,$3::timestamptz,'[)')
+           LIMIT 1`,
+          [i.zoneId, i.startsAt, i.endsAt]
+        );
+        if (zoneBlock.rows.length) return { ok: false, error: "Весь зал закрыт на это время. Выберите другой интервал." };
+
+        const overlap = await c.query(
+          `SELECT a.hall_table_id
+           FROM table_booking_hall_tables a
+           JOIN table_bookings b ON b.id = a.booking_id
+           WHERE a.hall_table_id = ANY($1::uuid[])
+             AND b.status IN ('pending','confirmed','blocked')
+             AND tstzrange(b.starts_at,b.ends_at,'[)') && tstzrange($2::timestamptz,$3::timestamptz,'[)')
+           LIMIT 1`,
+          [i.hallTableIds, i.startsAt, i.endsAt]
+        );
+        if (overlap.rows.length) return { ok: false, error: "Один из выбранных столов уже забронирован. Обновите доступность." };
+
+        const ins = await c.query<{ id: string }>(
+          `INSERT INTO table_bookings
+           (zone_id, booth_id, hall_table_count, starts_at, ends_at, guests, customer_name, phone, comment, idempotency_key)
+           VALUES ($1,NULL,$2,$3,$4,$5,$6,$7,$8,$9)
+           ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+          [i.zoneId, i.hallTableIds.length, i.startsAt, i.endsAt, i.guests, i.name, i.phone, i.comment, i.idempotencyKey]
+        );
+        if (!ins.rows.length) {
+          const ex = await c.query<{ id: string }>("SELECT id FROM table_bookings WHERE idempotency_key = $1", [i.idempotencyKey]);
+          return { ok: true, id: ex.rows[0].id, duplicate: true };
+        }
+
+        for (const tableId of i.hallTableIds) {
+          await c.query(
+            "INSERT INTO table_booking_hall_tables (booking_id, hall_table_id) VALUES ($1,$2)",
+            [ins.rows[0].id, tableId]
+          );
+        }
+        return { ok: true, id: ins.rows[0].id, duplicate: false };
+      }
+
+      const booths = (await c.query<{ id: string; capacity: number; is_available: boolean }>(
+        "SELECT id, capacity, is_available FROM booths WHERE zone_id = $1 AND is_active", [i.zoneId]
+      )).rows;
       let cap = z.capacity;
       if (booths.length) {
         const b = booths.find((x) => x.id === i.boothId);
@@ -47,11 +165,18 @@ export async function createTableBooking(i: TableBookingInput): Promise<CreateTa
         if (!b.is_available) return { ok: false, error: "Эта кабинка сейчас недоступна." };
         cap = b.capacity;
       } else if (i.boothId) return { ok: false, error: "Кабинка не найдена." };
+      else {
+        const hall = (await c.query("SELECT 1 FROM hall_settings WHERE zone_id = $1", [i.zoneId])).rows[0];
+        if (hall) return { ok: false, error: "Выберите столы общего зала." };
+      }
       if (cap != null && i.guests > cap) return { ok: false, error: `Вместимость: до ${cap} гостей.` };
+
       const ins = await c.query<{ id: string }>(
         `INSERT INTO table_bookings (zone_id, booth_id, starts_at, ends_at, guests, customer_name, phone, comment, idempotency_key)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
-        [i.zoneId, booths.length ? i.boothId : null, i.startsAt, i.endsAt, i.guests, i.name, i.phone, i.comment, i.idempotencyKey]);
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+         ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+        [i.zoneId, booths.length ? i.boothId : null, i.startsAt, i.endsAt, i.guests, i.name, i.phone, i.comment, i.idempotencyKey]
+      );
       if (!ins.rows.length) {
         const ex = await c.query<{ id: string }>("SELECT id FROM table_bookings WHERE idempotency_key = $1", [i.idempotencyKey]);
         return { ok: true, id: ex.rows[0].id, duplicate: true };
@@ -59,7 +184,6 @@ export async function createTableBooking(i: TableBookingInput): Promise<CreateTa
       return { ok: true, id: ins.rows[0].id, duplicate: false };
     });
   } catch (e) {
-    // 23P01: сработала защита базы от двойного бронирования (в том числе при одновременных заявках)
     if ((e as { code?: string }).code === "23P01") return { ok: false, error: "Это время уже занято. Выберите другое время или кабинку." };
     console.error("[booking.create]", e instanceof Error ? e.message : e);
     return { ok: false, error: "Не удалось сохранить бронирование. Попробуйте ещё раз." };

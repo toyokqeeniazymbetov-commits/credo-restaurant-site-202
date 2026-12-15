@@ -22,12 +22,92 @@ const code = (e: unknown) => (e as { code?: string }).code;
 
 // ───────── Зоны и кабинки ─────────
 export async function saveZoneAction(fd: FormData): Promise<void> {
-  const u = await venue(); const id = fd.get("id"); const back = String(fd.get("back") ?? "/admin/first-floor");
+  const u = await venue();
+  const id = fd.get("id");
+  const back = String(fd.get("back") ?? "/admin/first-floor");
   if (!isUuid(id) || !/^\/admin\/(first-floor|second-floor|balcony)$/.test(back)) go("/admin", { m: "e_invalid" });
   const v = ok(back, parseZone(formToRecord(fd)));
-  await query("UPDATE zones SET description=$2, capacity=$3, is_available=$4 WHERE id=$1", [id, v.description, v.capacity, v.is_available]);
+  const zone = (await query<{ slug: string }>("SELECT slug FROM zones WHERE id=$1", [id]))[0];
+  if (!zone) go(back, { e: "Зона не найдена." });
+
+  const hasHallSettings = fd.has("table_count") || fd.has("guests_per_table");
+  const tableCount = Number(fd.get("table_count"));
+  const guestsPerTable = Number(fd.get("guests_per_table"));
+
+  if (hasHallSettings && (zone.slug !== "first-floor" ||
+      !Number.isInteger(tableCount) || tableCount < 1 || tableCount > 100 ||
+      !Number.isInteger(guestsPerTable) || guestsPerTable < 1 || guestsPerTable > 100)) {
+    go(back, { e: "Проверьте количество столов и вместимость одного стола (от 1 до 100)." });
+  }
+
+  try {
+    await withTransaction(async (c) => {
+      await c.query(
+        "UPDATE zones SET description=$2, capacity=$3, is_available=$4 WHERE id=$1",
+        [id, v.description, v.capacity, v.is_available]
+      );
+
+      if (hasHallSettings) {
+        const busy = await c.query(
+          `SELECT ht.table_number
+           FROM hall_tables ht
+           JOIN table_booking_hall_tables a ON a.hall_table_id=ht.id
+           JOIN table_bookings b ON b.id=a.booking_id
+           WHERE ht.zone_id=$1 AND ht.table_number>$2
+             AND b.status IN ('pending','confirmed','blocked')
+             AND b.ends_at>now()
+           LIMIT 1`,
+          [id, tableCount]
+        );
+        if (busy.rows.length) throw new Error("Нельзя уменьшить количество столов: один из удаляемых столов занят будущим бронированием.");
+
+        await c.query(
+          `INSERT INTO hall_settings(zone_id,table_count,guests_per_table)
+           VALUES($1,$2,$3)
+           ON CONFLICT(zone_id) DO UPDATE
+           SET table_count=EXCLUDED.table_count,
+               guests_per_table=EXCLUDED.guests_per_table,
+               updated_at=now()`,
+          [id, tableCount, guestsPerTable]
+        );
+
+        await c.query(
+          "UPDATE hall_tables SET is_active=(table_number <= $2) WHERE zone_id=$1",
+          [id, tableCount]
+        );
+        await c.query(
+          `INSERT INTO hall_tables(zone_id,table_number)
+           SELECT $1,n FROM generate_series(1,$2) AS n
+           ON CONFLICT(zone_id,table_number) DO UPDATE SET is_active=true`,
+          [id, tableCount]
+        );
+      }
+    });
+  } catch (e) {
+    if (isRedirect(e)) throw e;
+    const message = e instanceof Error ? e.message : "";
+    go(back, { e: message.includes("будущим бронированием") ? message : "Не удалось сохранить настройки зоны." });
+  }
+
   await audit(u.id, "zone.update", "zone", id as string);
   go(back, { m: "saved" });
+}
+
+export async function setHallTableAvailabilityAction(fd: FormData): Promise<void> {
+  const u = await venue();
+  const id = fd.get("id");
+  const available = fd.get("is_available") === "on";
+  if (!isUuid(id)) go("/admin/first-floor", { e: "Некорректный стол." });
+
+  const result = await query<{ zone_id: string; slug: string }>(
+    "SELECT ht.zone_id, z.slug FROM hall_tables ht JOIN zones z ON z.id=ht.zone_id WHERE ht.id=$1 AND ht.is_active",
+    [id]
+  );
+  if (!result[0] || result[0].slug !== "first-floor") go("/admin/first-floor", { e: "Стол не найден." });
+
+  await query("UPDATE hall_tables SET is_available=$2 WHERE id=$1", [id, available]);
+  await audit(u.id, "hall_table.availability", "hall_table", id as string, { is_available: available });
+  go("/admin/first-floor", { m: "saved" });
 }
 
 export async function saveBoothAction(fd: FormData): Promise<void> {

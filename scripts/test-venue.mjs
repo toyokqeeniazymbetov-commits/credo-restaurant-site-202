@@ -48,6 +48,9 @@ await test("бронь кабинки: проверка полей, телефо
   for (const bad of [{ guests: 0 }, { guests: 500 }, { phone: "1" }, { name: " " }, { zoneId: "x" }, { boothId: "x" }, { date: "" }, { idempotencyKey: "z" }, { website: "spam" }, { durationMin: 5 }])
     assert.ok(!B.parseTableBooking({ ...tb, ...bad }).ok, JSON.stringify(bad));
   assert.equal(B.parseTableBooking({ ...tb, boothId: KEY }).value.boothId, KEY);
+  const hall = B.parseTableBooking({ ...tb, hallTableIds: [Z, KEY] });
+  assert.ok(hall.ok); assert.deepEqual(hall.value.hallTableIds, [Z, KEY]);
+  for (const bad of [{ hallTableIds: [Z, Z] }, { hallTableIds: ["bad"] }, { hallTableIds: "not-array" }, { hallTableIds: [Z], boothId: KEY }]) assert.ok(!B.parseTableBooking({ ...tb, ...bad }).ok, JSON.stringify(bad));
 });
 await test("заявка на банкет/садақа: количество гостей и поля", () => {
   const ev = { packageId: Z, date: "2030-05-10", time: "17:00", guests: 80, name: "А", phone: "+77771580631", idempotencyKey: KEY };
@@ -113,6 +116,9 @@ await test("кабинки, зоны, закрытие времени, пред�
   assert.equal(V.parseBooth({ name: "К1", capacity: "8", entry_fee_tzs: "12000" }).value.entry_fee_tzs, 12000);
   assert.ok(!V.parseBooth({ name: "К1", capacity: "8", entry_fee_tzs: "-1" }).ok); assert.ok(!V.parseBooth({ name: "К1", capacity: "0" }).ok); assert.ok(!V.parseBooth({ name: "", capacity: "4" }).ok);
   assert.ok(V.parseZone({ capacity: "30" }).ok); assert.ok(!V.parseZone({ capacity: "-5" }).ok);
+  assert.deepEqual((({ value }) => [value.table_count, value.guests_per_table])(V.parseZone({ table_count: "8", guests_per_table: "5" })), [8, 5]);
+  assert.ok(!V.parseZone({ table_count: "0", guests_per_table: "5" }).ok);
+  assert.ok(!V.parseZone({ table_count: "8", guests_per_table: "101" }).ok);
   assert.ok(V.parseBlock({ target: Z, date: "2030-05-10", time: "10:00", durationMin: "1440" }).ok, "закрытие на сутки"); assert.ok(V.parseBlock({ target: Z, date: "2030-05-10", time: "10:00", durationMin: "720" }).ok); assert.ok(V.parseBlock({ boothId: Z, date: "2030-05-10", time: "10:00", durationMin: "60" }).ok);
   assert.ok(!V.parseBlock({ date: "2030-05-10", time: "10:00", durationMin: "60" }).ok);
   const pk = V.parsePackage({ name: "Банкет", price: "8 500".replace(" ", ""), max_guests: "96", sections: "## Чай\n- Чай", status: "published" }); assert.ok(pk.ok && pk.value.price === 8500 && pk.value.sections.length === 1);

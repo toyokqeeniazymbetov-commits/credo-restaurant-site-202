@@ -2,7 +2,7 @@
 
 import { notify } from "@/lib/telegram";
 import { eventText, tableBookingText } from "@/lib/notify-text";
-import { busyResources, createEventBooking, createTableBooking, getEventBooking, getTableBooking, hallBusy, whenOf } from "./db";
+import { busyResources, busyHallTables, createEventBooking, createTableBooking, getEventBooking, getTableBooking, hallBusy, whenOf } from "./db";
 import { parseEventBooking, parseTableBooking } from "./parse";
 import { shortId } from "./status";
 import { toRange, windowError } from "./time";
@@ -10,13 +10,13 @@ import { toRange, windowError } from "./time";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type Res = { ok: true; id: string } | { ok: false; error: string };
 
-export async function getAvailabilityAction(input: { zoneId: string; date: string; time: string; durationMin: number }): Promise<{ busy: string[] } | { error: string }> {
+export async function getAvailabilityAction(input: { zoneId: string; date: string; time: string; durationMin: number }): Promise<{ busy: string[]; busyTables: string[] } | { error: string }> {
   if (!UUID.test(String(input?.zoneId))) return { error: "Некорректная зона." };
   const r = toRange(String(input.date), String(input.time), Number(input.durationMin));
   if (!r) return { error: "Укажите дату, время и длительность." };
   const w = windowError(r.startsAt, new Date());
   if (w) return { error: w };
-  try { return { busy: await busyResources(input.zoneId, r.startsAt, r.endsAt) }; }
+  try { const [busy, busyTables] = await Promise.all([busyResources(input.zoneId, r.startsAt, r.endsAt), busyHallTables(input.zoneId, r.startsAt, r.endsAt)]); return { busy, busyTables }; }
   catch (e) { console.error("[availability]", e instanceof Error ? e.message : e); return { error: "Не удалось проверить занятость." }; }
 }
 
