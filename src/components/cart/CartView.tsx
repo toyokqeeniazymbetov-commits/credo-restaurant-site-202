@@ -8,10 +8,11 @@ import { formatTzs } from "@/lib/format";
 import { placeOrderAction, quoteCartAction } from "@/lib/orders/actions";
 
 interface Flags { restaurantOpen: boolean; deliveryEnabled: boolean; pickupEnabled: boolean }
+interface BoothOption { id: string; name: string; entry_fee_tzs: number }
 const CONTACT_KEY = "credo_contact_v1";
 type Service = "delivery" | "pickup" | "dine_in";
 
-export function CartView({ flags }: { flags: Flags }) {
+export function CartView({ flags, booths }: { flags: Flags; booths: BoothOption[] }) {
   const cart = useCart();
   const router = useRouter();
   const [blocked, setBlocked] = useState<string[]>([]);
@@ -23,6 +24,8 @@ export function CartView({ flags }: { flags: Flags }) {
   const [service, setService] = useState<Service>(first);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [dineInPlace, setDineInPlace] = useState("first_floor");
+  const selectedBooth = booths.find((b) => dineInPlace === "booth:" + b.id);
 
   useEffect(() => {
     try {
@@ -127,12 +130,27 @@ export function CartView({ flags }: { flags: Flags }) {
         <div><label className="adm-label" htmlFor="c-phone">Телефон *</label><input id="c-phone" name="phone" type="tel" inputMode="tel" required autoComplete="tel" placeholder="+7 777 123 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} className="adm-input" /></div>
         {service === "delivery" && <div><label className="adm-label" htmlFor="c-addr">Адрес доставки *</label><input id="c-addr" name="address" required maxLength={250} autoComplete="street-address" className="adm-input" /></div>}
         {service === "dine_in" && (
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="adm-label" htmlFor="c-floor">Этаж</label><input id="c-floor" name="floor" maxLength={40} placeholder="1, 2 или балкон" className="adm-input" /></div>
-            <div><label className="adm-label" htmlFor="c-zone">Зона / кабинка</label><input id="c-zone" name="zone" maxLength={60} className="adm-input" /></div>
+        <div className="space-y-3">
+          <div>
+            <label className="adm-label" htmlFor="c-place">Где вы будете находиться?</label>
+            <select id="c-place" value={dineInPlace} onChange={(e) => setDineInPlace(e.target.value)} className="adm-input">
+              <option value="first_floor">Первый этаж</option>
+              {booths.map((b) => (
+                <option key={b.id} value={"booth:" + b.id}>{b.name}</option>
+              ))}
+              <option value="balcony">Балкон</option>
+            </select>
           </div>
-        )}
-        <div><label className="adm-label" htmlFor="c-comment">Комментарий</label><textarea id="c-comment" name="comment" maxLength={500} className="adm-input" /></div>
+          {selectedBooth && (
+            <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-3 text-sm text-beige">
+              Вход в кабинку — {formatTzs(selectedBooth.entry_fee_tzs)}. Оплачивается отдельно.
+            </p>
+          )}
+          <input type="hidden" name="floor" value={selectedBooth ? "Кабинка" : dineInPlace === "balcony" ? "Балкон" : "Первый этаж"} />
+          <input type="hidden" name="zone" value={selectedBooth?.name ?? ""} />
+        </div>
+      )}
+      <div><label className="adm-label" htmlFor="c-comment">Комментарий</label><textarea id="c-comment" name="comment" maxLength={500} className="adm-input" /></div>
         <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
         {error && <p role="alert" className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error}</p>}
         <button type="submit" disabled={pending || hasBlocked || !flags.restaurantOpen} className="btn btn-gold w-full disabled:opacity-50">
